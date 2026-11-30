@@ -1,4 +1,5 @@
 #### v0.3.40
+    - fix(sld): editing the program turns off Slow debug even after the animation has drawn the last block. The edit listener stays active until Slow debug is turned off or SLD switches to another program.
     - fix(sld): start the G40 departure at the correct compensated position when an RND fillet consumes the entire following straight segment. Keep the segment's original direction for tool-radius compensation to prevent false gouge reports.
     - fix(parser): G64 and G641–G644 now allow other words in the same block to take effect, including the working plane for polar moves.
     - fix(sld): keep line-to-line RND fillets in the programmed machining plane at every spindle angle, including passes with a Y offset.
