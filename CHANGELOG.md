@@ -1,4 +1,5 @@
 #### v0.3.40
+    - fix(sld): start the G40 departure at the correct compensated position when an RND fillet consumes the entire following straight segment. Keep the segment's original direction for tool-radius compensation to prevent false gouge reports.
     - fix(parser): G64 and G641–G644 now allow other words in the same block to take effect, including the working plane for polar moves.
     - fix(sld): keep line-to-line RND fillets in the programmed machining plane at every spindle angle, including passes with a Y offset.
     - fix(sld): keep indexed A/B/C angles independent of TRANS, ROT and MIRROR. On a lathe, TRANSMIT tracks C from the face path and TRAFOOF retains it without a simulated move. SETMS and SPCOF return the main spindle to the turning section when addressed to it. The main lathe spindle reads as zero in $AA_IW expressions. The SLDebug checkbox is now labeled A/B/C rotations and starts enabled. Toggling it redraws the trajectory. Pure rotary moves are drawn in red in 2D and 3D.

@@ -52,6 +52,9 @@ const {
 } = require('../lib/materialTraceRun');
 const {getSpans, totalArea, referencePointSegment, CORNER_TOLERANCE: CORNER_TOLERANCE_MM} = require('../lib/materialTrace');
 
+const {insertRnd} = require('../lib/element-insert');
+const {freshFrame} = require('../lib/shapeParseState');
+
 const TOOL_PATH = '/t/turn35.mpf';
 
 // A canvas element the way CanvasElementsArray.push stamps it.
@@ -2002,6 +2005,34 @@ describe('approaching and leaving a compensated contour', () => {
         expect(toolPositionAt([{type: 'msg', value: 'hi'}], 0, 1)).toBeNull();
         expect(toolPositionAt([], 0, 1)).toBeNull();
     });
+
+    test.each([[20, 20], [15, 15], [20, 20.5]])(
+        'G40 after RND=%s and Z=IC(%s) departs along the compensated contour',
+        (radius, length) => {
+            setup();
+            const pd = View.sinumerikView.parseData;
+            Object.assign(pd, {canvas: [], errors: [], plane: 'G18', frame: freshFrame()});
+            const endZ = -30 + length;
+            const face = g1(-30, 150, -30, 50, {RND: radius});
+            const axial = g1(-30, 50, endZ, 50);
+            insertRnd(face, axial, 'turn.mpf', 0);
+            const elements = [...pd.canvas, axial].map(el => ({
+                ...el, workPlane: 'G18', toolDef: face.toolDef, toolRadiusCompensation: 'G41',
+            }));
+            elements.push(g1(endZ, 50, endZ, 50.5, {toolRadiusCompensation: 'Departure'}));
+
+            const contour = referencePointOf(elements, elements.length - 2);
+            const departure = referencePointOf(elements, elements.length - 1);
+            // With a 0.4 nose centred at (0.4, 0.4), travel along +Z
+            // offsets the reference point by -0.4 in Z and zero in X.
+            expect(contour.from[0]).toBeCloseTo(-30 + radius - 0.4, 9);
+            expect(contour.from[1]).toBeCloseTo(50, 9);
+            expect(departure.from[0]).toBeCloseTo(endZ - 0.4, 9);
+            expect(departure.from[1]).toBeCloseTo(50, 9);
+            expect(departure.from).toEqual(contour.to);
+            expect(departure.to).toEqual([endZ, 50.5]);
+        },
+    );
 
     test('a departure leaves from where the contour ended', () => {
         withPart();
