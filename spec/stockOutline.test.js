@@ -242,3 +242,101 @@ describe('nothing to outline', () => {
         expect(fitPrimitives([[0, 0]], TOL)).toEqual([]);
     });
 });
+
+describe('reconstruction around a local cut', () => {
+    const {seedFromPolygon, subtractSpan} = require('../lib/materialTrace');
+    const {pointOnStockArc} = require('../lib/stockProfile');
+    const line = (start, end) => ({type: 'line', start, end});
+    const bore = {type: 'arc', start: [0, 5], end: [10, 5], center: [5, 17], radius: 13, ccw: true};
+    const boreAngle = 2 * Math.asin(5 / 13);
+    const borePoints = Array.from({length: 41}, (_, i) =>
+        i === 0 ? bore.start : i === 40 ? bore.end : pointOnStockArc(bore, boreAngle * i / 40));
+    const elements = [bore, line([10, 5], [10, 12]), line([10, 12], [0, 12]), line([0, 12], [0, 5])];
+    const chords = borePoints.slice(1).map((end, i) => ({start: borePoints[i], end, primitive: bore}))
+        .concat(elements.slice(1).map(primitive => ({...primitive, primitive})));
+    const profile = {elements, chords};
+
+    function seeded() {
+        const grid = createGrid({min: -1.025, max: 11, pitch: 0.05});
+        seedFromPolygon(grid, chords.map(chord => chord.start));
+        return grid;
+    }
+
+    test('an external groove leaves the original bore arc intact at the same Z', () => {
+        const seed = seeded();
+        const grid = seeded();
+        for (let i = 90; i < 140; i++) subtractSpan(grid, i, 9, 13);
+        const [piece] = stockOutline(grid, {seed, profile, tolerance: 0.1});
+        expect(piece.approximate).toBe(false);
+        expect(piece.elements).toContainEqual(bore);
+        expectClosed(piece);
+        expectFollows(piece, 0.1);
+    });
+
+    test('a cut into the bore keeps the original radii on both surviving sides', () => {
+        const seed = seeded();
+        const grid = seeded();
+        for (let i = 90; i < 140; i++) subtractSpan(grid, i, 0, 6);
+        const [piece] = stockOutline(grid, {seed, profile, tolerance: 0.1});
+        expect(piece.approximate).toBe(false);
+        const arcs = piece.elements.filter(el => el.radius === bore.radius);
+        expect(arcs).toHaveLength(2);
+        arcs.forEach(arc => expect(arc.center).toEqual(bore.center));
+        expectClosed(piece);
+        expectFollows(piece, 0.1);
+    });
+
+    test('without removal an untouched profile is returned directly', () => {
+        const grid = seeded();
+        const [piece] = stockOutline(grid, {seed: grid, profile, unchanged: true});
+        expect(piece.elements).toEqual(elements);
+    });
+});
+
+test('a through cut preserves the original end faces of both pieces', () => {
+    const {seedFromPolygon, subtractSpan} = require('../lib/materialTrace');
+    const grid = createGrid({min: -0.018, max: 11, pitch: 0.05});
+    const seed = createGrid({min: -0.018, max: 11, pitch: 0.05});
+    const points = [[0, 4], [10, 4], [10, 12], [0, 12]];
+    const elements = points.map((start, i) => ({type: 'line', start, end: points[(i + 1) % points.length]}));
+    const profile = {elements, chords: elements.map(primitive => ({...primitive, primitive}))};
+    seedFromPolygon(seed, points);
+    seedFromPolygon(grid, points);
+    for (let i = 85; i < 120; i++) subtractSpan(grid, i, 0, 13);
+    const pieces = stockOutline(grid, {seed, profile, tolerance: 0.1});
+    expect(pieces).toHaveLength(2);
+    expect(pieces.every(piece => !piece.approximate)).toBe(true);
+    const faces = pieces.flatMap(piece => piece.elements);
+    expect(faces).toContainEqual(elements[1]);
+    expect(faces).toContainEqual(elements[3]);
+    pieces.forEach(expectClosed);
+});
+
+test.each([-220, -220.013])('an untouched R30 tangent to a radial face survives a distant cut (grid starts at %s)', min => {
+    const {seedFromPolygon, subtractSpan, columnCenter} = require('../lib/materialTrace');
+    const {pointOnStockArc} = require('../lib/stockProfile');
+    const arc = {type: 'arc', start: [-100, 20], end: [-70, 50], center: [-70, 20], radius: 30, ccw: false};
+    const line = (start, end) => ({type: 'line', start, end});
+    const elements = [
+        line([-100, 0], arc.start), arc, line(arc.end, [0, 50]), line([0, 50], [0, 100]),
+        line([0, 100], [-200, 100]), line([-200, 100], [-200, 0]), line([-200, 0], [-100, 0]),
+    ];
+    const chords = elements.flatMap(primitive => {
+        if (primitive.type === 'line') return [{...primitive, primitive}];
+        const points = [arc.start, ...Array.from({length: 46}, (_, i) =>
+            pointOnStockArc(arc, -Math.PI / 2 * (i + 1) / 47)), arc.end];
+        return points.slice(1).map((end, i) => ({start: points[i], end, primitive}));
+    });
+    const seed = createGrid({min, max: 20, pitch: 0.05});
+    const grid = createGrid({min, max: 20, pitch: 0.05});
+    for (const target of [seed, grid]) seedFromPolygon(target, chords.map(chord => chord.start));
+    for (let i = 0; i < grid.columns; i++) {
+        const z = columnCenter(grid, i);
+        if (z >= -95 && z < 1) subtractSpan(grid, i, 90, 110);
+    }
+
+    const [piece] = stockOutline(grid, {seed, profile: {elements, chords}, tolerance: 0.1});
+    expect(piece.approximate).toBe(false);
+    expect(piece.elements).toContainEqual(arc);
+    expectClosed(piece);
+});

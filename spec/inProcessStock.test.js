@@ -12,6 +12,8 @@ jest.mock('../lib/sinumerik', () => ({
     default: {sinumerikView: {}},
 }));
 
+jest.mock('../lib/3d_view/view', () => ({select2DView: jest.fn()}));
+
 const View = require('../lib/sinumerik').default;
 const {
     advanceMaterialTrace,
@@ -265,8 +267,8 @@ describe('writing the stock out as a contour', () => {
         const text = stockProgramText(square);
 
         expect(text[0]).toMatch(/^;/);
-        expect(text[1]).toBe('G0 Z0 X10');
-        expect(text.slice(2, -1)).toEqual(['G1 Z40 X10', 'G1 Z40 X0', 'G1 Z0 X0', 'G1 Z0 X10']);
+        expect(text[4]).toBe('G0 Z0 X10');
+        expect(text.slice(5, -1)).toEqual(['G1 Z40 X10', 'G1 Z40 X0', 'G1 Z0 X0', 'G1 Z0 X10']);
         expect(text.at(-1)).toBe('M30');
     });
 
@@ -275,25 +277,25 @@ describe('writing the stock out as a contour', () => {
         const text = stockProgramText(square);
 
         // Z is a length and stays; X is a radius and is doubled.
-        expect(text[1]).toBe('G0 Z0 X20');
-        expect(text[2]).toBe('G1 Z40 X20');
+        expect(text[4]).toBe('G0 Z0 X20');
+        expect(text[5]).toBe('G1 Z40 X20');
     });
 
     test('an arc keeps its direction and its radius', () => {
         const text = stockProgramText(piece([
-            {type: 'arc', start: [0, 0], end: [8, 8], center: [0, 8], radius: 8, ccw: false},
-            {type: 'arc', start: [8, 8], end: [0, 0], center: [0, 8], radius: 8, ccw: true},
+            {type: 'arc', start: [0, 0], end: [8, 8], center: [0, 8], radius: 8, ccw: true},
+            {type: 'arc', start: [8, 8], end: [0, 0], center: [0, 8], radius: 8, ccw: false},
         ]));
 
-        expect(text[2]).toBe('G2 Z8 X8 CR=8');
-        expect(text[3]).toBe('G3 Z0 X0 CR=8');
+        expect(text[5]).toBe('G3 Z8 X8 CR=8');
+        expect(text[6]).toBe('G2 Z0 X0 CR=8');
     });
 
     test('coordinates are written to four decimals, not to seventeen', () => {
         const text = stockProgramText(piece([
             {type: 'line', start: [0, 0], end: [1 / 3, 2 / 3]},
         ]));
-        expect(text[2]).toBe('G1 Z0.3333 X0.6667');
+        expect(text[5]).toBe('G1 Z0.3333 X0.6667');
     });
 });
 
@@ -367,4 +369,79 @@ describe('tessellating a piece into canvas elements', () => {
     test('nothing to tessellate is an empty list', () => {
         expect(tessellate([])).toEqual([]);
     });
+});
+
+test.each([0, 1])('five cuts and MPF round-trips preserve the bore under different inherited units (diamon %i)', async diamon => {
+    const fs = require('node:fs/promises');
+    const path = require('node:path');
+    const os = require('node:os');
+    const {stockProgramText, outlineFromStock} = require('../lib/inProcessStock');
+    const {createGrid, seedFromPolygon, subtractSpan} = require('../lib/materialTrace');
+    const {runStockSourceParse} = require('../lib/interpretator');
+    const {clearAxesPos} = require('../lib/coordinates');
+    const {stockProfile} = require('../lib/stockProfile');
+    const view = View.sinumerikView;
+    const file = '/test/consumer.mpf';
+    const machine = {machineType: 'Lathe', units: 'inch'};
+    view.programmData = {[file]: {machine, blank: {name: 'STOCK'}}};
+    view.singleLineDebugData = {machine};
+    view.parseData = {filename: file, variables: {firstChannelVariables: {}}, contourElements: {},
+        subroutines: [], mcall: {}, jumps: {}, abortParse: false};
+    clearAxesPos(file);
+    view.parseData.diamon = diamon;
+    const arc = {type: 'arc', start: [0, 12], end: [12, 12], center: [6, 20], radius: 10, ccw: true};
+    const elements = [arc, {type: 'line', start: arc.end, end: [12, 28]},
+        {type: 'line', start: [12, 28], end: [0, 28]},
+        {type: 'line', start: [0, 28], end: arc.start}];
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ips-profile-'));
+    const mpf = path.join(dir, 'STOCK.MPF');
+
+    try {
+        for (let pass = 0, output = elements; pass < 5; pass++) {
+            view.parseData.diamon = diamon;
+            await fs.writeFile(mpf, stockProgramText({elements: output}).join('\n'));
+            view.parseData.diamon = 1 - diamon;
+            const read = await runStockSourceParse(file, ['M30'], [{name: 'STOCK', path: mpf}]);
+            expect(read.errors).toEqual([]);
+            const profile = stockProfile(read.blank);
+            const parsedArc = profile.elements.find(el => el.type === 'arc' && el.radius === 10);
+            expect(parsedArc.center[0]).toBeCloseTo(arc.center[0], 7);
+            expect(parsedArc.center[1]).toBeCloseTo(arc.center[1], 7);
+
+            const create = () => createGrid({min: -1, max: 13, pitch: 0.05});
+            const seed = create();
+            const grid = create();
+            const points = profile.chords.map(chord => chord.start);
+            seedFromPolygon(seed, points);
+            seedFromPolygon(grid, points);
+            let removed = 0;
+            for (let i = 110; i < 150; i++) removed += subtractSpan(grid, i, 24 - pass, 30);
+            expect(removed).toBeGreaterThan(0);
+            const [piece] = outlineFromStock({grid, seed, profile, removed});
+            expect(piece.approximate).toBe(false);
+            expect(piece.elements).toContainEqual(parsedArc);
+            output = piece.elements;
+        }
+    } finally {
+        await fs.unlink(mpf);
+        await fs.rmdir(dir);
+    }
+});
+
+test('placement of borrowed analytic arcs survives tessellation and a mirrored datum', () => {
+    const {placeStockProfile} = require('../lib/ipsReference');
+    const {stockProfile} = require('../lib/stockProfile');
+    const {tessellate} = require('../lib/inProcessStock');
+    const arc = {type: 'arc', start: [0, 5], end: [10, 5], center: [5, 17], radius: 13, ccw: true};
+    const profile = [
+        arc,
+        {type: 'line', start: arc.end, end: [10, 12]},
+        {type: 'line', start: [10, 12], end: [0, 12]},
+        {type: 'line', start: [0, 12], end: arc.start},
+    ];
+    const positioned = placeStockProfile(profile, {mirror: ['Z'], trans: {X: 1, Z: 2}}, 25.4);
+    const read = stockProfile(tessellate(positioned, true));
+    expect(read.elements).toEqual(positioned);
+    expect(read.elements[0].ccw).toBe(false);
+    expect(read.elements[0].center).toEqual([45.8, 42.4]);
 });
