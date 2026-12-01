@@ -1,4 +1,6 @@
 #### v0.3.40
+    - fix(ips): preserve the original lines and arcs on uncut stock surfaces when exporting MPF files or borrowing stock for the next operation. Partially cut arcs keep their original center and radius. IPS warns when it falls back to rebuilding a piece from the material grid.
+    - test(ips): manual checks in Pulsar confirmed that an untouched arc survives an external cut, the remaining portion of a partially cut arc stays circular, and repeated IPS operations preserve the uncut contour.
     - fix(sld): editing the program turns off Slow debug even after the animation has drawn the last block. The edit listener stays active until Slow debug is turned off or SLD switches to another program.
     - fix(sld): start the G40 departure at the correct compensated position when an RND fillet consumes the entire following straight segment. Keep the segment's original direction for tool-radius compensation to prevent false gouge reports.
     - fix(parser): G64 and G641–G644 now allow other words in the same block to take effect, including the working plane for polar moves.
