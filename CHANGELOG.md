@@ -1,4 +1,5 @@
 #### v0.3.40
+    - fix(auto-comment): keep the machine, stock, and contour comment in place when updating it at the end of a program. Inserting or updating the comment adds a blank line only when none separates it from the program and preserves any existing blank lines. Data from older comment blocks is preserved when merging them in files with Windows line endings.
     - diagnostics(sld): log active-line highlight state before and after editor changes under `[SLD highlight]` in the developer console.
     - fix(ips): preserve the original lines and arcs on uncut stock surfaces when exporting MPF files or borrowing stock for the next operation. Partially cut arcs keep their original center and radius. IPS warns when it falls back to rebuilding a piece from the material grid.
     - test(ips): manual checks in Pulsar confirmed that an untouched arc survives an external cut, the remaining portion of a partially cut arc stays circular, and repeated IPS operations preserve the uncut contour.

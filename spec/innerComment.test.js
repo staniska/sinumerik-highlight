@@ -3,8 +3,72 @@ jest.mock('../lib/sinumerik', () => ({
     default: { sinumerikView: { programmData: {} } }
 }));
 
-const { parseAutoComment, loadDataFromComment, refreshDataFromComment, commentPayload, declaredFields } = require('../lib/inner-comment');
+const { parseAutoComment, loadDataFromComment, refreshDataFromComment, commentPayload, declaredFields, generateComment } = require('../lib/inner-comment');
 const View = require('../lib/sinumerik').default;
+
+describe('generateComment spacing', () => {
+    const BEGIN = ';This comment is automatically created by sinumerik-highlight package';
+    const END = ';End of comment created by sinumerik-highlight package';
+    const oldComment = [BEGIN, ';{"contour":{"name":"OLD"}}', END].join('\n');
+    const path = '/test/comment-spacing.mpf';
+
+    function edit(text) {
+        const offset = ([row, column]) => {
+            const lines = text.split('\n');
+            return lines.slice(0, row).join('\n').length + Number(row > 0) + column;
+        };
+        const editor = {
+            getPath: () => path,
+            getText: () => text,
+            getLastBufferRow: () => text.split('\n').length - 1,
+            lineTextForBufferRow: row => text.split('\n')[row],
+            transact: callback => callback(),
+            setTextInBufferRange: ([start, end], replacement) => {
+                text = text.slice(0, offset(start)) + replacement + text.slice(offset(end));
+            },
+            getCursorBufferPosition: () => [0, 1],
+            setCursorBufferPosition: jest.fn(),
+            foldBufferRow: jest.fn(),
+        };
+        global.atom = {workspace: {getActiveTextEditor: () => editor}};
+        View.sinumerikView.programmData = {[path]: {contour: {name: 'NEW'}}};
+        return editor;
+    }
+
+    test.each([
+        ['M30', 'M30\n\n'],
+        ['M30\n', 'M30\n\n'],
+        ['M30\n\n', 'M30\n\n'],
+        ['M30\n\n\n\n', 'M30\n\n\n\n'],
+        ['M30\n \t', 'M30\n \t\n'],
+    ])('inserts a block after the existing EOF whitespace in %j', (program, prefix) => {
+        const editor = edit(program);
+        generateComment(['contour']);
+        expect(editor.getText().startsWith(prefix + BEGIN)).toBe(true);
+    });
+
+    test.each(['\n', '\n\n', '\n\n \t\n\n'])(
+        'updates repeatedly with separator %j and keeps whitespace after the block', gap => {
+            const editor = edit('M30' + gap + oldComment + '\n\n');
+            const prefix = 'M30' + (gap === '\n' ? '\n\n' : gap);
+            generateComment(['contour']);
+            const updated = editor.getText();
+            expect(updated.startsWith(prefix + BEGIN)).toBe(true);
+            expect(updated.endsWith(END + '\n\n')).toBe(true);
+            expect(parseAutoComment(updated)).toEqual({contour: {name: 'NEW'}});
+            expect(editor.foldBufferRow).toHaveBeenLastCalledWith(prefix.split('\n').length - 1);
+            generateComment(['contour']);
+            expect(editor.getText()).toBe(updated);
+        },
+    );
+
+    test('consolidates an earlier block without inserting a blank line in the program', () => {
+        const editor = edit('G0 X0\n' + oldComment + '\nM30\n\n' + oldComment);
+        generateComment(['contour']);
+        expect(editor.getText().startsWith('G0 X0\nM30\n\n' + BEGIN)).toBe(true);
+        expect(editor.getText().split(BEGIN)).toHaveLength(2);
+    });
+});
 
 describe('parseAutoComment', () => {
     let logSpy;
@@ -38,10 +102,17 @@ describe('parseAutoComment', () => {
         expect(parseAutoComment(text)).toEqual({});
     });
 
-    // The original loadDataFromComment uses indexOf > 0, so the BEGIN
-    // marker is only recognised if something precedes it. Real auto-comments
-    // produced by generateComment are inserted into existing program text,
-    // so this matches actual usage. Tests always include a leading line.
+    test('merges Windows blocks when the first begins on the first line', () => {
+        const text = [
+            BEGIN,
+            ';{"blank":{"name":"ROD"}}',
+            END,
+            BEGIN,
+            ';{"contour":{"name":"PART"}}',
+            END,
+        ].join('\r\n');
+        expect(parseAutoComment(text)).toEqual({blank: {name: 'ROD'}, contour: {name: 'PART'}});
+    });
 
     test('extracts a single contour block', () => {
         const text = [
