@@ -1439,6 +1439,33 @@ describe('holder collisions', () => {
 
     const longBlank = () => bar(0, 60, 10);
 
+    test.each([false, true])('slow debug checks the finished part beyond the blank (adaptive=%s)', adaptive => {
+        setup({blank: bar(0, 10, 12), toolGeometry: withShank(-2)});
+        View.sinumerikView.parseData.contour = bar(5, 60, 10);
+        const elements = [g1(40, 14, 30, 14), g1(40, 8, 30, 8)];
+        const options = {includeFinishedPart: true, adaptive};
+        const clear = advanceMaterialTrace(elements, 1, options);
+        expect(clear.gouges).toHaveLength(0);
+        expect(clear.collisions).toHaveLength(0);
+        expect(totalArea(clear.seed)).toBeCloseTo(10 * 12 + 50 * 10, 5);
+
+        const cut = advanceMaterialTrace(elements, 2, options);
+        expect(cut.gouges).toHaveLength(1);
+        expect(cut.collisions).toHaveLength(1);
+        expect(materialTraceRects().length).toBeGreaterThan(0);
+        const stockOnly = advanceMaterialTrace(elements, 2, {adaptive});
+        expect(stockOnly.removed).toBe(0);
+        expect(stockOnly.collisions).toHaveLength(0);
+    });
+
+    test('a finished contour alone supplies material only in slow debug', () => {
+        setup({blank: []});
+        View.sinumerikView.parseData.contour = bar(0, 20, 10);
+        const elements = [g1(18, 8, 2, 8)];
+        expect(advanceMaterialTrace(elements, 1, {includeFinishedPart: true}).gouges).toHaveLength(1);
+        expect(advanceMaterialTrace(elements, 1).status).toBe('noBlank');
+    });
+
     test('an ordinary pass is clean, though the shank follows through the same block', () => {
         // The trap this check is built around. The shank trails the insert, so
         // within one block it travels through stock the insert cleared moments
