@@ -2,6 +2,7 @@ jest.mock('../lib/sinumerik', () => ({__esModule: true, default: {sinumerikView:
 
 const View = require('../lib/sinumerik').default
 const {createTimeDiv, setSlowDebugTimeActive, updateSlowDebugTime} = require('../lib/time')
+const {buildAnimationPieces, subdivideElement} = require('../lib/utils')
 
 function makeElement() {
     return {
@@ -79,4 +80,33 @@ test('slow debug displays piece totals and apportions a thread by distance', () 
     slowDebug.checked = false
     setSlowDebugTimeActive(false)
     expect([machining.value, rapid.textContent]).toEqual(['--:--:--', ''])
+})
+
+test('slow debug caps each initial rapid and counts it at ten times the speed', () => {
+    const message = {type: 'msg', value: 'Start'}
+    const approach = move('G0', 11000, 1000)
+    const reposition = move('G0', 1000, 2000)
+    const feed = move('G1', 2000, 0)
+    const retract = move('G0', 0, 1000)
+    const canvas = [approach, message, reposition, feed, retract]
+    const {elements, frameOf, endFracOf} = buildAnimationPieces(canvas)
+    expect(frameOf.slice(0, 11)).toEqual([0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2])
+    expect(endFracOf[4]).toBe(1)
+    expect(elements[10].X).toBe(2000)
+    expect(elements.slice(frameOf.indexOf(4))).toEqual(subdivideElement(retract))
+
+    view.parseData = {canvas, elements, elementFrames: frameOf, drawnElementsNums: 4}
+    slowDebug.checked = true
+    updateSlowDebugTime()
+    expect(rapid.textContent).toBe('00:00:09')
+    view.parseData.drawnElementsNums = 11
+    updateSlowDebugTime()
+    expect(rapid.textContent).toBe('00:00:13')
+    view.parseData.drawnElementsNums = elements.length
+    updateSlowDebugTime()
+    expect(rapid.textContent).toBe('00:00:25')
+
+    slowDebug.checked = false
+    machining.click({target: machining})
+    expect(rapid.textContent).toBe('00:02:24')
 })

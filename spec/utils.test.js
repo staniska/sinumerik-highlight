@@ -483,6 +483,12 @@ describe('buildAnimationPieces', () => {
         expect(buildAnimationPieces([]).elements).toEqual([]);
         expect(buildAnimationPieces(undefined).frameOf).toEqual([]);
     });
+
+    test('a rapid following a feed move uses the usual subdivision', () => {
+        const rapid = {...move(10, 1010), type: 'G0'};
+        const {elements, frameOf} = buildAnimationPieces([move(0, 10), rapid]);
+        expect(elements.filter((_, index) => frameOf[index] === 1)).toEqual(subdivideElement(rapid));
+    });
 });
 
 describe('traceFrameTarget', () => {
