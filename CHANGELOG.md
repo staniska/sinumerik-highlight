@@ -1,4 +1,5 @@
 #### v0.3.40
+    - feat(sld): show elapsed machining and rapid-traverse times separately in Slow debug. The counters update after each animation segment and follow the timeline when scrubbing. Variable-pitch threading uses the average feed within a block. Outside Slow debug, the time estimate is calculated on click.
     - fix(sld): Slow debug checks gouges and holder strikes across the combined stock and finished part, including programs with only a finished contour. In-process stock calculations continue to use the supplied stock profile.
     - fix(auto-comment): keep the machine, stock, and contour comment in place when updating it at the end of a program. Inserting or updating the comment adds a blank line only when none separates it from the program and preserves any existing blank lines. Data from older comment blocks is preserved when merging them in files with Windows line endings.
     - diagnostics(sld): log active-line highlight state before and after editor changes under `[SLD highlight]` in the developer console.
