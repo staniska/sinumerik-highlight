@@ -1,7 +1,7 @@
 #### v0.3.41
-    - feat(parser): read the active plane with $P_GG[6] and the diameter programming mode with $P_GG[29] in expressions and conditions.
-    - fix(parser): preserve omitted PROC arguments in direct and modal calls. Numeric parameters default to zero and strings to an empty string. $P_SUBPAR[n] distinguishes omission from an explicit zero.
-    - fix(parser): run the active MCALL once after each positioning block in nested subprograms. Repeated positions retain their original source lines in SLD.
+    - feat(parser): use `$P_GG[6]` and `$P_GG[29]` in expressions and `IF` conditions. The plane group returns 1 for G17, 2 for G18, and 3 for G19. The diameter group returns 1 for DIAMOF, 2 for DIAMON, and 3 for DIAM90. Group numbers can include a leading zero, as in `$P_GG[06]`.
+    - fix(parser): preserve empty slots and omitted trailing `PROC` arguments in direct and modal calls. In `CYCLE81(10,0,2,,-15)`, the fourth slot defaults to zero and the fifth receives -15. Numeric parameters default to zero and `STRING[n]` parameters to an empty string. `$P_SUBPAR[n]` returns 0 for an omitted argument and 1 for an explicitly supplied value, including zero. Quoted strings such as `"2,4"` occupy one argument slot.
+    - fix(parser): run the active `MCALL` once after each positioning block, including straight and circular moves in nested subprograms. A bare `MCALL` cancels it, and moves made by the modal cycle and its helpers do not retrigger it. Repeated positions keep their source lines and call stack in SLD.
 
 #### v0.3.40
     - feat(editor): suggest local subroutines and machine cycles alongside snippets after three characters. Matching is case-insensitive and ranks names that start with the typed text first. Selecting a program with arguments inserts parentheses and places the cursor inside. A tooltip shows the PROC signature and highlights the current argument whenever the cursor enters the call, including calls typed by hand. The tooltip wraps and stays within the editor viewport.
