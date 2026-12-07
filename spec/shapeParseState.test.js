@@ -77,7 +77,6 @@ function makeParseData() {
 
         variables: {MAIN_MPF: {R1: 5}},
         jumps: {MAIN_MPF: {goto: []}},
-        mcall: {MAIN_MPF: undefined},
         contourElements: {CONTOUR_MPF: [{type: 'line'}]},
     };
 
@@ -162,7 +161,6 @@ function trashEverything(pd) {
 
     pd.variables.SHAPEFILE_1_0 = {R1: 1};
     pd.jumps.SHAPEFILE_1_0 = {goto: []};
-    pd.mcall.SHAPEFILE_1_0 = undefined;
     pd.contourElements.SHAPEFILE_1_0 = [{type: 'line'}];
 }
 
@@ -221,7 +219,6 @@ describe('the borrow is invisible to the program', () => {
 
         expect(pd.variables).not.toHaveProperty('SHAPEFILE_1_0');
         expect(pd.jumps).not.toHaveProperty('SHAPEFILE_1_0');
-        expect(pd.mcall).not.toHaveProperty('SHAPEFILE_1_0');
         expect(pd.contourElements).not.toHaveProperty('SHAPEFILE_1_0');
 
         // ...and the program's own buckets are untouched.

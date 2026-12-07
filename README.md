@@ -448,7 +448,7 @@ before the end point. `G331`/`G332` (tapping) are not supported.
 - MSG(" ")
 - EXECSTRING(" ")
 - String concatenation (<<): works for strings without spaces; EXECSTRING has no such restriction
-- MCALL (max 1000 calls)
+- MCALL runs the selected subprogram once after each coordinate block, including blocks in called positioning subprograms. A bare MCALL cancels it.
 
 Standard SINUMERIK cycles (e.g. HOLES2, CYCLE81) are not supported.
 

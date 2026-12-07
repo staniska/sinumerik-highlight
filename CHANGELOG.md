@@ -1,3 +1,6 @@
+#### v0.3.41
+    - fix(parser): run the active MCALL once after each positioning block in nested subprograms. Repeated positions retain their original source lines in SLD.
+
 #### v0.3.40
     - feat(editor): suggest local subroutines and machine cycles alongside snippets after three characters. Matching is case-insensitive and ranks names that start with the typed text first. Selecting a program with arguments inserts parentheses and places the cursor inside. A tooltip shows the PROC signature and highlights the current argument whenever the cursor enters the call, including calls typed by hand. The tooltip wraps and stays within the editor viewport.
     - feat(sld): cap each initial `G0` at five animation segments and estimate its rapid-traverse time at ten times the usual speed. The rule applies until the first XYZ move of another type. Messages and pauses can occur between the initial rapid moves.
