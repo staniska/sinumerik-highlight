@@ -1,4 +1,5 @@
 #### v0.3.41
+    - feat(parser): read the active plane with $P_GG[6] and the diameter programming mode with $P_GG[29] in expressions and conditions.
     - fix(parser): preserve omitted PROC arguments in direct and modal calls. Numeric parameters default to zero and strings to an empty string. $P_SUBPAR[n] distinguishes omission from an explicit zero.
     - fix(parser): run the active MCALL once after each positioning block in nested subprograms. Repeated positions retain their original source lines in SLD.
 

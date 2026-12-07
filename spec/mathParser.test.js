@@ -28,7 +28,35 @@ jest.mock('../lib/coordinates', () => ({
 
 const {getCoordinatesInFrame} = require('../lib/coordinates');
 
-const {getExpressionInBrackets, mathParse} = require('../lib/mathParser');
+const {getExpressionInBrackets, mathParse, checkCondition} = require('../lib/mathParser');
+
+describe('$P_GG', () => {
+    const pd = require('../lib/sinumerik').default.sinumerikView.parseData;
+    let previous;
+
+    beforeEach(() => {
+        previous = {plane: pd.plane, diamon: pd.diamon, diam90: pd.diam90};
+    });
+
+    afterEach(() => Object.assign(pd, previous));
+
+    test.each([
+        ['G17', 0, 0, 1, 1],
+        ['G18', 1, 0, 2, 2],
+        ['G19', 1, 1, 3, 3],
+        ['G19', 0, 1, 3, 3],
+    ])('reads plane %s and diameter flags %i/%i in arithmetic and IF', (plane, diamon, diam90, planeCode, diameterCode) => {
+        Object.assign(pd, {plane, diamon, diam90});
+        expect(mathParse('$P_GG[06]*10+$P_GG[29]+$P_GG[6]', 'MAIN')).toBe(11 * planeCode + diameterCode);
+        expect(checkCondition(`($P_GG[6]==${planeCode}) AND ($P_GG[29]==${diameterCode})`, 'MAIN')).toBe(1);
+        expect(checkCondition('$P_GG[6]==0', 'MAIN')).toBe(0);
+        expect(checkCondition('($P_GG[6])', 'MAIN')).toBe(1);
+    });
+
+    test('an unsupported group does not produce a numeric value', () => {
+        expect(mathParse('$P_GG[10]', 'MAIN')).toBeNull();
+    });
+});
 
 // --- getExpressionInBrackets ---
 //
