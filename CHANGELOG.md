@@ -1,4 +1,10 @@
 #### v0.3.41
+
+    - docs: record the remaining compatibility work for CYCLE81, HOLES2 and CYCLE83 after removing ARTIS in `docs/sinumerik-cycle-compatibility.pdf`.
+    - feat(parser): support one-dimensional INT and REAL arrays in local and machine DEF declarations. Elements start at zero. Computed indices must be integers within bounds. Slow Debug restores array values when scrubbing.
+    - fix(parser): round INT values on initialization, parameter transfer and assignment, including FOR counters. Exact halves round toward positive infinity. Values outside the signed 32-bit range after rounding produce an error.
+    - feat(parser): declare several scalar variables of the same type in one `DEF` block, with optional initial values for each variable. Lists work in programs and machine `.DEF` files.
+    - feat(parser): read the axes of the active plane through `$P_AXN1`, `$P_AXN2`, and `$P_AXN3`. Store axis addresses in `DEF AXIS` variables and use them in `AX[...]` moves and `IP[...]` arc centers.
     - feat(parser): use `$P_GG[6]` and `$P_GG[29]` in expressions and `IF` conditions. The plane group returns 1 for G17, 2 for G18, and 3 for G19. The diameter group returns 1 for DIAMOF, 2 for DIAMON, and 3 for DIAM90. Group numbers can include a leading zero, as in `$P_GG[06]`.
     - fix(parser): preserve empty slots and omitted trailing `PROC` arguments in direct and modal calls. In `CYCLE81(10,0,2,,-15)`, the fourth slot defaults to zero and the fifth receives -15. Numeric parameters default to zero and `STRING[n]` parameters to an empty string. `$P_SUBPAR[n]` returns 0 for an omitted argument and 1 for an explicitly supplied value, including zero. Quoted strings such as `"2,4"` occupy one argument slot.
     - fix(parser): run the active `MCALL` once after each positioning block, including straight and circular moves in nested subprograms. A bare `MCALL` cancels it, and moves made by the modal cycle and its helpers do not retrigger it. Repeated positions keep their source lines and call stack in SLD.

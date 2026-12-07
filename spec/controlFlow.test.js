@@ -418,7 +418,7 @@ describe('checkFor', () => {
             forRow();
 
             expect(View.sinumerikView.parseData.variables.firstChannelVariables['R1'].value).toBe(2);
-            expect(checkCondition).toHaveBeenLastCalledWith('2<=2', 'PROG');
+            expect(checkCondition).toHaveBeenLastCalledWith('2<=2', 'PROG', 0);
         });
 
         // `FOR _I=_J TO 10` — the start value is evaluated again, not replayed

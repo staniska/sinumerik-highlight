@@ -120,4 +120,45 @@ describe('checkDef', () => {
         checkDef('DEF STRING[8] pipka', 'prog', [], 0);
         expect(View.sinumerikView.parseData.variables.prog.pipka.value).toBe(0);
     });
+    test('a scalar list shares its type and keeps each initializer', () => {
+        const pd = View.sinumerikView.parseData;
+        pd.variablesDirty.clear();
+        checkDef('  DEF\tREAL  HH2, _FAK1 = 1, _AD24=-.25, SDIS \r', 'prog', [], 0);
+        expect(pd.errors).toEqual([]);
+        expect(Object.fromEntries(Object.entries(pd.variables.prog).map(([name, variable]) => [name, variable.value])))
+            .toEqual({HH2: 0, _FAK1: 1, _AD24: -0.25, SDIS: 0});
+        expect([...pd.variablesDirty]).toEqual(['HH2', '_FAK1', '_AD24', 'SDIS']);
+    });
+
+    test('initializers preserve separators and spaces inside strings', () => {
+        const line = 'DEF STRING[32] TEXT="A, B=C; D", OTHER="N10 DEF" ; comment';
+        checkDef(maskStringSpaces(line), 'prog', [], 0);
+        const variables = View.sinumerikView.parseData.variables.prog;
+        expect(variables.TEXT.value).toBe(`A,${STRING_SPACE_SENTINEL}B=C;${STRING_SPACE_SENTINEL}D`);
+        expect(variables.OTHER.value).toBe(`N10${STRING_SPACE_SENTINEL}DEF`);
+    });
+
+    test.each(['DEF INT AA=1,,BB=2', 'DEF REAL AA=1,BB=1+2', 'DEF STRING[20] AA="unclosed'])(
+        'rejects an invalid declaration without registering a partial list (%s)', line => {
+            checkDef(line, 'prog', [], 4);
+            const pd = View.sinumerikView.parseData;
+            expect(pd.variables.prog).toEqual({});
+            expect(pd.errors).toEqual([expect.objectContaining({row: 4})]);
+        }
+    );
+
 });
+
+test.each([
+    [3.5, 4], [-3.5, -3], [-3.6, -4], [-0.5, 0],
+    [2147483647.49, 2147483647], [-2147483648.5, -2147483648],
+    [2147483647.5, NaN], [-2147483648.51, NaN], [Infinity, NaN], [NaN, NaN],
+])('INT rounds %s to %s within the signed 32-bit range', (input, expected) => {
+    expect(require('../lib/defParser').intValue(input)).toBe(expected);
+});
+
+test.each(['INT AA[0]', 'INT AA[32768]', 'REAL AA[-1]', 'INT AA[2.5]', 'INT AA[BB]',
+    'INT AA[2,3]', 'INT AA[2][3]', 'REAL AA[2]=5', 'BOOL AA[3]', 'STRING[10] AA[2]'])(
+    'rejects unsupported array declaration %s', declaration => {
+        expect(require('../lib/defParser').parseDefList(declaration)).toBeNull();
+    });

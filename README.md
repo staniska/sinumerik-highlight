@@ -425,9 +425,15 @@ before the end point. `G331`/`G332` (tapping) are not supported.
 - G96 (constant surface speed) and G97 (fixed spindle RPM). G95 selects feed per revolution and also cancels constant surface speed unless G96 is present in the same block. Both `G95 G96` and `G96 G95` retain constant surface speed. These modes remain active for subsequent blocks and are used by machining-time estimation
 - [A]TRANS, [A]ROT & [A]MIRROR
 - Subroutines called from the same directory as the program or from the machine subroutine path, with parameters
+- Direct calls and `MCALL` preserve omitted `PROC` argument slots, including trailing arguments. For example, `DRILL(10,,0)` omits the second argument and supplies zero for the third. Omitted numeric parameters default to zero and omitted strings to an empty string. A quoted value such as `"2,4"` occupies one slot.
 - R-variables
-- User variable definitions and assignments
+- User variable definitions and assignments. A single `DEF` can declare multiple scalar variables of the same type, each with an optional initial value, as in `DEF REAL HH2,_FAK1=1,_AD24`. This also works in machine `.DEF` files.
+- Fixed-size, one-dimensional `INT` and `REAL` arrays work in programs and machine `.DEF` files. For example, `DEF REAL DEPTH[8],STEP=2` creates eight elements initially set to zero. Read or write an element with an integer index from 0 to 7, as in `DEPTH[IDX+1]=-3.75` and `G1 Z=DEPTH[IDX+1]`. Arrays can hold 1–32767 elements. Invalid indices report the source line, and Slow Debug shows the array values at the selected position.
+- Scalar and array `INT` values use the signed 32-bit range after rounding to the nearest integer. Exact halves round toward positive infinity, so `3.5` becomes `4` and `-3.5` becomes `-3`.
 - User variables from a `.DEF` file placed in the subroutine folder (REAL, INT and STRING types; CHAN is ignored)
+- `$P_SUBPAR[n]` returns 1 if argument `n` was supplied and 0 if it was omitted. Argument numbering starts at 1.
+- `$P_GG[6]` reads the active plane (1 for G17, 2 for G18, 3 for G19). `$P_GG[29]` reads the diameter mode (1 for DIAMOF, 2 for DIAMON, 3 for DIAM90). Both work in expressions and `IF` conditions.
+- `$P_AXN1`, `$P_AXN2`, and `$P_AXN3` return the first in-plane axis, the second in-plane axis, and the perpendicular axis. Declare one or more axis variables with `DEF AXIS`, then assign an address for use in `AX[...]` moves or `IP[...]` arc centers. For example, with G18 active, `DRILL_AXIS=$P_AXN3` makes `G1 AX[DRILL_AXIS]=-5` equivalent to `G1 Y=-5`. `IP[...]` maps X, Y, and Z to I, J, and K.
 - G40 / G41 / G42 rendered in different colors
 - OFFN
 - `$AA_IW[axis]`
@@ -448,9 +454,9 @@ before the end point. `G331`/`G332` (tapping) are not supported.
 - MSG(" ")
 - EXECSTRING(" ")
 - String concatenation (<<): works for strings without spaces; EXECSTRING has no such restriction
-- MCALL runs the selected subprogram once after each coordinate block, including blocks in called positioning subprograms. A bare MCALL cancels it.
+- `MCALL` runs the selected subprogram once after each positioning block, including straight and circular moves in nested positioning subprograms. The modal subprogram and its helpers execute without retriggering the call. A bare `MCALL` cancels it.
 
-Standard SINUMERIK cycles (e.g. HOLES2, CYCLE81) are not supported.
+Compatibility with the standard `CYCLE81`, `HOLES2` and `CYCLE83` files is still in progress. The [cycle compatibility report](docs/sinumerik-cycle-compatibility.pdf) lists the remaining parser work and the tests planned for each cycle after removing ARTIS.
 
 ### Keyboard shortcuts
 
