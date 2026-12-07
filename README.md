@@ -429,7 +429,7 @@ before the end point. `G331`/`G332` (tapping) are not supported.
 - R-variables
 - User variable definitions and assignments. A single `DEF` can declare multiple scalar variables of the same type, each with an optional initial value, as in `DEF REAL HH2,_FAK1=1,_AD24`. This also works in machine `.DEF` files.
 - Fixed-size, one-dimensional `INT` and `REAL` arrays work in programs and machine `.DEF` files. For example, `DEF REAL DEPTH[8],STEP=2` creates eight elements initially set to zero. Read or write an element with an integer index from 0 to 7, as in `DEPTH[IDX+1]=-3.75` and `G1 Z=DEPTH[IDX+1]`. Arrays can hold 1–32767 elements. Invalid indices report the source line, and Slow Debug shows the array values at the selected position.
-- Scalar and array `INT` values use the signed 32-bit range after rounding to the nearest integer. Exact halves round toward positive infinity, so `3.5` becomes `4` and `-3.5` becomes `-3`.
+- Scalar and array `INT` values use the signed 32-bit range after rounding to the nearest integer. Exact halves round away from zero, so `3.5` becomes `4` and `-3.5` becomes `-4`.
 - User variables from a `.DEF` file placed in the subroutine folder (REAL, INT and STRING types; CHAN is ignored)
 - `$P_SUBPAR[n]` returns 1 if argument `n` was supplied and 0 if it was omitted. Argument numbering starts at 1.
 - `$P_GG[6]` reads the active plane (1 for G17, 2 for G18, 3 for G19). `$P_GG[29]` reads the diameter mode (1 for DIAMOF, 2 for DIAMON, 3 for DIAM90). Both work in expressions and `IF` conditions.

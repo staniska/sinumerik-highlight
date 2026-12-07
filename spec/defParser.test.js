@@ -150,9 +150,9 @@ describe('checkDef', () => {
 });
 
 test.each([
-    [3.5, 4], [-3.5, -3], [-3.6, -4], [-0.5, 0],
-    [2147483647.49, 2147483647], [-2147483648.5, -2147483648],
-    [2147483647.5, NaN], [-2147483648.51, NaN], [Infinity, NaN], [NaN, NaN],
+    [3.5, 4], [-2.5, -3], [-3.5, -4], [-3.6, -4], [-0.5, -1], [-0.49, 0],
+    [2147483647.49, 2147483647], [-2147483648.49, -2147483648],
+    [2147483647.5, NaN], [-2147483648.5, NaN], [Infinity, NaN], [NaN, NaN],
 ])('INT rounds %s to %s within the signed 32-bit range', (input, expected) => {
     expect(require('../lib/defParser').intValue(input)).toBe(expected);
 });

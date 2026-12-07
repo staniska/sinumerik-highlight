@@ -148,7 +148,7 @@ test('local and machine DEF lists feed the same motion parser', async () => {
         ], {}, directory);
         expect(result.errors).toEqual([]);
         expect(result.canvas.filter(el => el.type === 'G1')).toEqual([
-            expect.objectContaining({Z_start: 10, Z: -9}),
+            expect.objectContaining({Z_start: 10, Z: -10}),
         ]);
     } finally {
         await fs.rm(directory, {recursive: true});
@@ -161,14 +161,14 @@ test.each(['direct', 'modal'])('INT conversion in declarations, expressions and 
     const cuts = await parse(['DEF INT INIT=3.75', 'DEF REAL EXACT=3.75', 'G0 X0 Y0 Z0',
         'G1 X=INIT Y=EXACT', ...invoke, 'M30'], {
         CUT: ['PROC CUT(INT NEG,INT BELOW,INT ABOVE)', 'DEF INT COUNT',
-            'COUNT=NEG-0.500001', 'G1 X=COUNT Y=BELOW Z=ABOVE', 'M17'],
+            'COUNT=NEG-0.5', 'G1 X=COUNT Y=BELOW Z=ABOVE', 'M17'],
     });
-    expect(cuts.map(({X, Y, Z}) => [X, Y, Z])).toEqual([[4, 3.75, 0], [-4, 3, 4]]);
+    expect(cuts.map(({X, Y, Z}) => [X, Y, Z])).toEqual([[4, 3.75, 0], [-5, 3, 4]]);
 });
 
 test('out-of-range INT assignment reports the source row and preserves the previous value', async () => {
     const result = await parseProgram(['DEF INT VAL=3', 'G0 X0 Y0 Z0', 'VAL=2147483647.5',
-        'VAL=-2147483648.50001', 'G1 Z=VAL', 'M30']);
+        'VAL=-2147483648.5', 'G1 Z=VAL', 'M30']);
     expect(result.errors.map(err => err.row)).toEqual([2, 3]);
     expect(result.canvas.find(el => el.type === 'G1').Z).toBe(3);
 });
@@ -195,8 +195,8 @@ test('indexed arithmetic, nested subscripts, conditionals and messages use the c
         'IF COUNTS[IDX]==2', 'G1 X=COUNTS[0] Y=DEPTH[0] Z=DEPTH[COUNTS[1]]', 'ENDIF',
         'MSG("DEPTH[IDX]="<<DEPTH[MAXVAL(IDX,2)])', 'M30']);
     expect(result.errors).toEqual([]);
-    expect(result.canvas.filter(el => el.type === 'G1')).toEqual([expect.objectContaining({X: -3, Y: 0, Z: -0.25})]);
-    expect(result.canvas).toContainEqual(expect.objectContaining({type: 'msg', value: 'DEPTH[IDX]=-0.25'}));
+    expect(result.canvas.filter(el => el.type === 'G1')).toEqual([expect.objectContaining({X: -4, Y: 0, Z: -1.25})]);
+    expect(result.canvas).toContainEqual(expect.objectContaining({type: 'msg', value: 'DEPTH[IDX]=-1.25'}));
 });
 
 test.each(['-1', '2', '0.99999999', '1,0', '', 'MISSING'])('invalid index [%s] reports both source rows and preserves values', async index => {
