@@ -65,3 +65,13 @@ test('an arc in the positioning subprogram reaches its endpoint before drilling'
     expect(drilling[0].Y_start).toBeCloseTo(10);
     expect(drilling[0].Z).toBe(-4);
 });
+
+test.each(['direct', 'modal'])('omitted PROC arguments preserve positions in a %s call', async mode => {
+    const call = 'DRILL(,0,-7,"2,4")';
+    const main = mode === 'modal' ? ['MCALL ' + call, 'G0 X10', 'MCALL'] : [call];
+    const cuts = await parse(['G0 X0 Y0 Z0', ...main, 'M30'], {
+        DRILL: ['PROC DRILL(REAL AA,INT BB,REAL CC,STRING[20] DD,INT EE)',
+            'IF $P_SUBPAR[2]', 'G1 Z=CC+AA+BB+EE+$P_SUBPAR[1]+$P_SUBPAR[5]', 'ENDIF', 'M17'],
+    });
+    expect(cuts.map(el => el.Z)).toEqual([-7]);
+});

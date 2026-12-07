@@ -1,4 +1,5 @@
 #### v0.3.41
+    - fix(parser): preserve omitted PROC arguments in direct and modal calls. Numeric parameters default to zero and strings to an empty string. $P_SUBPAR[n] distinguishes omission from an explicit zero.
     - fix(parser): run the active MCALL once after each positioning block in nested subprograms. Repeated positions retain their original source lines in SLD.
 
 #### v0.3.40
