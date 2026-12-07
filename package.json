@@ -8,6 +8,13 @@
   "engines": {
     "pulsar": ">=1.0.0 <2.0.0"
   },
+  "providedServices": {
+    "autocomplete.provider": {
+      "versions": {
+        "2.0.0": "provideSubroutineCompletions"
+      }
+    }
+  },
   "scripts": {
     "test": "jest"
   },

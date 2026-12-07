@@ -1951,3 +1951,19 @@
   background: rgba(255, 200, 0, 0.18) !important;
   &.line-number { color: darken(@syntax-text-color, 10%) !important; }
 }
+
+.sinumerik-call-signature {
+    position: fixed;
+    z-index: 100;
+    box-sizing: border-box;
+    width: max-content;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 3px 7px;
+    border: 1px solid @sin-border;
+    border-radius: 3px;
+    background: @sin-overlay-bg;
+    color: @sin-text;
+    font-family: var(--editor-font-family, monospace);
+    strong { color: @sin-text-info; }
+}
